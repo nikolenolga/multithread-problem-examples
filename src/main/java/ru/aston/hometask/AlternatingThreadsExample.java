@@ -13,23 +13,28 @@ public class AlternatingThreadsExample {
     private static boolean hasFirstThreadPrinted = false;
     private static boolean toContinuePrinting = true;
 
-    public static void main(String[] args) throws InterruptedException {
+    public static void main(String[] args) {
         ScheduledExecutorServiceExample();
         ReentrantLockWithConditionExample();
     }
 
-    public static void ScheduledExecutorServiceExample() throws InterruptedException {
+    public static void ScheduledExecutorServiceExample() {
         System.out.println("Example of alternating printing threads with ScheduledExecutorService");
-        try (ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor()) {
-            scheduler.scheduleAtFixedRate(() -> System.out.println("1"),
-                    0, 2, TimeUnit.SECONDS);
-            scheduler.scheduleAtFixedRate(() -> System.out.println("2"),
-                    1, 2, TimeUnit.SECONDS);
-            Thread.sleep(10000);
+        ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+        scheduler.scheduleAtFixedRate(() -> System.out.println("1"),
+                0, 2, TimeUnit.SECONDS);
+        scheduler.scheduleAtFixedRate(() -> System.out.println("2"),
+                1, 2, TimeUnit.SECONDS);
+        try {
+            if (!scheduler.awaitTermination(10, TimeUnit.SECONDS)) {
+                scheduler.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            scheduler.shutdown();
         }
     }
 
-    public static void ReentrantLockWithConditionExample() throws InterruptedException {
+    public static void ReentrantLockWithConditionExample() {
         System.out.println("Example of alternating printing threads with ReentrantLock and Condition");
 
         Thread printingOneThread = new Thread(() -> {
@@ -72,7 +77,12 @@ public class AlternatingThreadsExample {
 
         printingOneThread.start();
         printingTwoThread.start();
-        Thread.sleep(10000);
+
+        try {
+            Thread.sleep(10000);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
         toContinuePrinting = false;
     }
 }
